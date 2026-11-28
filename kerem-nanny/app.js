@@ -16,12 +16,12 @@
 // =====================================================================
 
 const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyB2zQB5zKycvGP6kMGku6NXQJ_qlR9oBhM',
+  authDomain: 'kerem-nanny.firebaseapp.com',
+  projectId: 'kerem-nanny',
+  storageBucket: 'kerem-nanny.firebasestorage.app',
+  messagingSenderId: '967168535642',
+  appId: '1:967168535642:web:99f3af6c7a089e89d03c63',
 };
 
 // אימיילים (באותיות קטנות). משמשים כברירת מחדל ליצירה ראשונית של config/settings.
