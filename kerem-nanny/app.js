@@ -424,7 +424,7 @@ function monthRecords(key) {
 function renderHeader() {
   const h = new Date().getHours();
   const hello = h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 18 ? 'צהריים טובים' : 'ערב טוב';
-  const first = (state.user?.displayName || '').split(' ')[0];
+  const first = (getGreetName() || state.user?.displayName || '').trim().split(' ')[0];
   $('#greeting').textContent = `${hello}${first ? `, ${first}` : ''}`;
   $('#todayDate').textContent = fmtDateLong(state.today);
 
@@ -590,6 +590,7 @@ function renderSettings() {
   $('#accountRow').hidden = store.kind === 'local';
   $('#accountEmail').textContent = state.user?.email || '';
   $('#sTheme').value = getTheme();
+  if (document.activeElement !== $('#sGreetName')) $('#sGreetName').value = getGreetName();
   updateBaseRateLabel(s.billingModel);
   if (settingsDirty) return;
   $('#sChild').value = s.childName;
@@ -876,6 +877,7 @@ function exportCsv() {
 // ---------------------------------------------------------------------
 //  ערכת נושא
 // ---------------------------------------------------------------------
+function getGreetName() { try { return localStorage.getItem('kn-name') || ''; } catch { return ''; } }
 function getTheme() { try { return localStorage.getItem('kn-theme') || 'auto'; } catch { return 'auto'; } }
 function applyTheme(t) {
   if (t === 'auto') document.documentElement.removeAttribute('data-theme');
@@ -1064,6 +1066,10 @@ function bindEvents() {
   $('#sTheme').addEventListener('change', (e) => {
     try { localStorage.setItem('kn-theme', e.target.value); } catch { /* noop */ }
     applyTheme(e.target.value);
+  });
+  $('#sGreetName').addEventListener('input', (e) => {
+    try { localStorage.setItem('kn-name', e.target.value.trim()); } catch { /* noop */ }
+    renderHeader();
   });
   $('#demoNanny').addEventListener('change', (e) => {
     store.setDemoRole(e.target.checked);
