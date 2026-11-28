@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kerem-nanny</title>
+  <meta name="description" content="יומן נוכחות והתחשבנות חודשית מול המטפלת">
+  <meta name="theme-color" content="#2e9e6b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kerem-nanny">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="boot" class="center-screen"><div class="spinner" aria-label="טוען"></div></div>
+
+<!-- התחברות -->
+<section id="loginScreen" class="center-screen" hidden>
+  <img src="icons/icon.svg" alt="" class="login-logo" width="96" height="96">
+  <h1>Kerem-nanny</h1>
+  <p class="muted">יומן נוכחות והתחשבנות מול המטפלת</p>
+  <button class="btn btn-primary btn-lg" data-action="sign-in">התחברות עם Google</button>
+  <p id="loginError" class="error-text" role="alert"></p>
+</section>
+
+<!-- אין הרשאה -->
+<section id="noAccessScreen" class="center-screen" hidden>
+  <h1>אין הרשאת גישה</h1>
+  <p class="muted">החשבון <b id="noAccessEmail" dir="ltr"></b> אינו מוגדר כהורה או כמטפלת במערכת.</p>
+  <button class="btn btn-secondary" data-action="sign-out">התנתקות / החלפת חשבון</button>
+</section>
+
+<!-- האפליקציה -->
+<div id="app" hidden>
+  <header class="topbar">
+    <div class="topbar-text">
+      <div id="greeting" class="greeting"></div>
+      <div id="todayDate" class="date-line"></div>
+    </div>
+    <div class="chips">
+      <span id="connChip" class="chip"></span>
+      <span id="roleChip" class="chip chip-view" hidden>צפייה בלבד</span>
+    </div>
+  </header>
+  <div id="localBanner" class="banner" hidden>מצב הדגמה מקומי: הנתונים נשמרים במכשיר זה בלבד. להפעלת סנכרון הדביקו מפתחות Firebase בראש app.js.</div>
+
+  <main id="main">
+    <!-- 1. היום -->
+    <section id="screen-today" class="screen" data-screen="today">
+      <div id="todayCard" class="card status-card"></div>
+      <div id="ctaWrap" data-edit></div>
+      <div class="card" data-edit>
+        <button class="btn btn-secondary btn-block" data-action="manual-today">הזנה / עריכה ידנית להיום</button>
+        <h3 class="card-title">הערה מהירה להיום</h3>
+        <div id="quickTags" class="tag-row"></div>
+        <textarea id="todayNote" rows="2" placeholder="הערה חופשית…" maxlength="500"></textarea>
+      </div>
+    </section>
+
+    <!-- 2. יומן חודשי -->
+    <section id="screen-calendar" class="screen" data-screen="calendar" hidden>
+      <div class="month-nav" data-month-nav></div>
+      <div class="card">
+        <div class="cal-head" id="calHead"></div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="legend">
+          <span><i class="dot dot-green"></i>נוכחות</span>
+          <span><i class="dot dot-orange"></i>שעות נוספות</span>
+          <span><i class="dot dot-red"></i>מחלה</span>
+          <span><i class="dot dot-blue"></i>חופשה / חג</span>
+        </div>
+      </div>
+      <h3 class="section-title">פירוט הימים</h3>
+      <div id="logList" class="log-list"></div>
+      <button class="btn btn-secondary btn-block" data-action="add-day" data-edit>הוספת יום ידנית</button>
+    </section>
+
+    <!-- 3. סיכום ותשלום -->
+    <section id="screen-summary" class="screen" data-screen="summary" hidden>
+      <div class="month-nav" data-month-nav></div>
+      <div id="kpis" class="kpi-grid"></div>
+      <div class="card">
+        <h3 class="card-title">תחשיב כספי</h3>
+        <div id="billLines" class="bill-lines"></div>
+        <div id="billTotal" class="bill-total"></div>
+      </div>
+      <div class="card" data-edit-field>
+        <h3 class="card-title">התאמה ידנית חד-פעמית</h3>
+        <div class="field-row">
+          <label class="field grow-0">
+            <span>סכום (₪, מינוס להפחתה)</span>
+            <input id="adjAmount" type="number" step="0.01" inputmode="decimal" dir="ltr">
+          </label>
+          <label class="field">
+            <span>סיבה</span>
+            <input id="adjNote" type="text" maxlength="120" placeholder="למשל: החזר על תרופה">
+          </label>
+        </div>
+        <button class="btn btn-secondary btn-block" data-action="save-adjustment" data-edit>שמירת התאמה</button>
+      </div>
+      <div class="card">
+        <div class="switch-row">
+          <span id="paidLabel" class="switch-label">טרם שולם</span>
+          <label class="switch" data-edit-field>
+            <input id="paidToggle" type="checkbox" aria-label="סימון חודש כשולם">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <label class="field" id="paidDateWrap" hidden>
+          <span>תאריך תשלום</span>
+          <input id="paidDate" type="date" data-edit-field>
+        </label>
+      </div>
+      <div class="card">
+        <h3 class="card-title">שיתוף וייצוא</h3>
+        <button class="btn btn-whatsapp btn-block" data-action="send-whatsapp">שלח סיכום למטפלת ב-WhatsApp</button>
+        <div class="btn-row">
+          <button class="btn btn-secondary" data-action="copy-summary">העתקת הסיכום</button>
+          <button class="btn btn-secondary" data-action="export-csv">ייצוא דוח (CSV / Excel)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. הגדרות -->
+    <section id="screen-settings" class="screen" data-screen="settings" hidden>
+      <div id="localDemoCard" class="card" hidden>
+        <label class="check-row">
+          <input id="demoNanny" type="checkbox">
+          <span>הדגמת תצוגת מטפלת (קריאה בלבד)</span>
+        </label>
+      </div>
+      <form id="settingsForm" autocomplete="off" novalidate>
+        <fieldset id="settingsFields">
+          <div class="card">
+            <h3 class="card-title">פרטים כלליים</h3>
+            <label class="field"><span>שם הילדה</span><input id="sChild" type="text" maxlength="40"></label>
+            <label class="field"><span>שם המטפלת</span><input id="sNanny" type="text" maxlength="40"></label>
+            <label class="field"><span>טלפון המטפלת (לוואטסאפ)</span><input id="sPhone" type="tel" inputmode="tel" dir="ltr" placeholder="050-1234567"></label>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">מודל התחשבנות</h3>
+            <div class="radio-cards" id="sModel">
+              <label class="radio-card"><input type="radio" name="billingModel" value="global"><span><b>גלובלי חודשי</b><small>שכר קבוע + תוספת על חריגה</small></span></label>
+              <label class="radio-card"><input type="radio" name="billingModel" value="hourly"><span><b>שעתי</b><small>לפי שעות הנוכחות בפועל</small></span></label>
+              <label class="radio-card"><input type="radio" name="billingModel" value="daily"><span><b>יומי</b><small>לפי ימי נוכחות + שעות נוספות</small></span></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">תעריפים (₪)</h3>
+            <label class="field"><span id="baseRateLabel">שכר חודשי</span><input id="sBase" type="number" min="0" step="0.01" inputmode="decimal" dir="ltr"></label>
+            <label class="field"><span>תעריף שעה נוספת</span><input id="sOT" type="number" min="0" step="0.01" inputmode="decimal" dir="ltr"></label>
+            <label class="field"><span>תוספת חודשית קבועה (נסיעות / ביטוח)</span><input id="sFixed" type="number" step="0.01" inputmode="decimal" dir="ltr"></label>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">מסגרת שעות</h3>
+            <div class="field">
+              <span>ימי עבודה בשבוע</span>
+              <div class="day-picks" id="sWorkDays">
+                <label><input type="checkbox" value="0"><span>א׳</span></label>
+                <label><input type="checkbox" value="1"><span>ב׳</span></label>
+                <label><input type="checkbox" value="2"><span>ג׳</span></label>
+                <label><input type="checkbox" value="3"><span>ד׳</span></label>
+                <label><input type="checkbox" value="4"><span>ה׳</span></label>
+                <label><input type="checkbox" value="5"><span>ו׳</span></label>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>שעת התחלה תקנית</span><input id="sStart" type="time" dir="ltr"></label>
+              <label class="field"><span>שעת סיום תקנית</span><input id="sEnd" type="time" dir="ltr"></label>
+            </div>
+            <label class="field"><span>זמן חסד באיסוף (דקות)</span><input id="sGrace" type="number" min="0" max="120" step="1" inputmode="numeric" dir="ltr"></label>
+            <label class="field">
+              <span>עיגול שעות נוספות</span>
+              <select id="sRound">
+                <option value="0">ללא עיגול (לפי דקה מדויקת)</option>
+                <option value="15">עיגול כלפי מעלה לרבע שעה (15 דק׳)</option>
+                <option value="30">עיגול לחצי שעה (30 דק׳)</option>
+              </select>
+            </label>
+            <label class="check-row">
+              <input id="sSickPaid" type="checkbox">
+              <span>ימי מחלת ילדה נחשבים לתשלום (במודל יומי)</span>
+            </label>
+          </div>
+
+          <div class="card" id="accessCard">
+            <h3 class="card-title">הרשאות גישה</h3>
+            <label class="field"><span>הורה 1 (אימייל Google)</span><input id="sParent1" type="email" dir="ltr"></label>
+            <label class="field"><span>הורה 2 (אימייל Google)</span><input id="sParent2" type="email" dir="ltr"></label>
+            <label class="field"><span>מטפלת (צפייה בלבד)</span><input id="sNannyEmail" type="email" dir="ltr"></label>
+            <p class="hint">חשוב: שינוי כאן משפיע על ממשק האפליקציה. חוקי האבטחה ב-Firestore נקראים מאותו מסמך.</p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" data-edit>שמירת הגדרות</button>
+        </fieldset>
+      </form>
+
+      <div class="card">
+        <h3 class="card-title">מראה</h3>
+        <label class="field">
+          <span>ערכת נושא (במכשיר זה)</span>
+          <select id="sTheme">
+            <option value="auto">אוטומטי (לפי המכשיר)</option>
+            <option value="light">בהיר</option>
+            <option value="dark">כהה</option>
+          </select>
+        </label>
+        <div id="accountRow" class="account-row" hidden>
+          <span class="muted">מחובר/ת כ-<b id="accountEmail" dir="ltr"></b></span>
+          <button class="btn btn-secondary" data-action="sign-out">התנתקות</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="ניווט ראשי">
+    <button data-tab="today" class="active" aria-label="היום">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg><span>היום</span>
+    </button>
+    <button data-tab="calendar" aria-label="יומן חודשי">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></svg><span>יומן חודשי</span>
+    </button>
+    <button data-tab="summary" aria-label="סיכום ותשלום">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><line x1="3" y1="11" x2="21" y2="11"/><line x1="7" y1="15" x2="10" y2="15"/></svg><span>סיכום ותשלום</span>
+    </button>
+    <button data-tab="settings" aria-label="הגדרות">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2"/><circle cx="15" cy="17" r="2.2"/></svg><span>הגדרות</span>
+    </button>
+  </nav>
+</div>
+
+<!-- חלונית עריכת יום -->
+<dialog id="dayModal" class="sheet" aria-labelledby="dmTitle">
+  <div class="sheet-body">
+    <h2 id="dmTitle" class="sheet-title"></h2>
+    <label class="field">
+      <span>סטטוס יום</span>
+      <select id="dmStatus"></select>
+    </label>
+    <div id="dmSessionsBlock">
+      <div class="field"><span>שעות נוכחות</span></div>
+      <div id="dmSessions"></div>
+      <button type="button" class="btn btn-text" data-action="dm-add-session">+ הוספת מקטע (פיצול)</button>
+    </div>
+    <div class="field"><span>תגיות</span><div id="dmTags" class="tag-row"></div></div>
+    <label class="field"><span>הערות</span><textarea id="dmNotes" rows="2" maxlength="500"></textarea></label>
+    <p id="dmError" class="error-text" role="alert"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-primary" data-action="dm-save">שמירה</button>
+      <button type="button" class="btn btn-secondary" data-action="dm-close">ביטול</button>
+      <button type="button" class="btn btn-danger" id="dmDelete" data-action="dm-delete">מחיקת רישום</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="confirmModal" class="sheet sheet-small">
+  <div class="sheet-body">
+    <p id="confirmText" class="confirm-text"></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn btn-danger" id="confirmYes">אישור</button>
+      <button type="button" class="btn btn-secondary" id="confirmNo">ביטול</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

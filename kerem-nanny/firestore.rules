@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// Kerem-nanny — חוקי אבטחה
+// הורים: קריאה וכתיבה מלאה. מטפלת: קריאה בלבד.
+// רשימת האימיילים נקראת מהמסמך config/settings (allowedParents / allowedNanny).
+// עד שהמסמך נוצר בפעם הראשונה, ההרשאות נקבעות לפי BOOTSTRAP_PARENTS למטה —
+// החליפו אותם באימיילים (באותיות קטנות) של ההורים, זהים ל-APP_CONFIG ב-app.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function settingsPath() {
+      return /databases/$(database)/documents/config/settings;
+    }
+    function settingsExist() {
+      return exists(settingsPath());
+    }
+    function bootstrapParents() {
+      return ['parent1@gmail.com', 'parent2@gmail.com'];
+    }
+    function isParent() {
+      return signedIn() && (
+        settingsExist()
+          ? myEmail() in get(settingsPath()).data.allowedParents
+          : myEmail() in bootstrapParents()
+      );
+    }
+    function isNanny() {
+      return signedIn() && settingsExist()
+        && get(settingsPath()).data.allowedNanny != ''
+        && myEmail() == get(settingsPath()).data.allowedNanny;
+    }
+    function validDay(id) {
+      let d = request.resource.data;
+      return d.date == id
+        && d.monthKey == id[0:7]
+        && d.status in ['present', 'paid_vacation', 'unpaid_vacation', 'sick', 'holiday']
+        && d.sessions is list && d.sessions.size() <= 10
+        && d.notes is string && d.notes.size() <= 500;
+    }
+
+    match /config/settings {
+      allow read: if isParent() || isNanny();
+      allow create: if isParent();
+      allow update: if isParent()
+        && request.resource.data.allowedParents is list
+        && myEmail() in request.resource.data.allowedParents;  // מונע הסרה עצמית מהרשימה
+      allow delete: if false;
+    }
+
+    match /attendance/{day} {
+      allow read: if isParent() || isNanny();
+      allow create, update: if isParent() && validDay(day);
+      allow delete: if isParent();
+    }
+
+    match /monthlySummaries/{month} {
+      allow read: if isParent() || isNanny();
+      allow create, update: if isParent() && request.resource.data.monthKey == month;
+      allow delete: if isParent();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
