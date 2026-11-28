@@ -21,7 +21,7 @@ service cloud.firestore {
       return exists(settingsPath());
     }
     function bootstrapParents() {
-      return ['parent1@gmail.com', 'parent2@gmail.com'];
+      return ['hodaya6060@gmail.com'];
     }
     function isParent() {
       return signedIn() && (

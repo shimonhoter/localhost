@@ -27,8 +27,8 @@ const firebaseConfig = {
 // אימיילים (באותיות קטנות). משמשים כברירת מחדל ליצירה ראשונית של config/settings.
 // לאחר מכן המקור הקובע הוא המסמך config/settings ב-Firestore (ניתן לעריכה במסך ההגדרות).
 const APP_CONFIG = {
-  parents: ['parent1@gmail.com', 'parent2@gmail.com'],
-  nanny: 'nanny@gmail.com',
+  parents: ['hodaya6060@gmail.com'],
+  nanny: '',
 };
 
 const FIREBASE_VERSION = '10.14.1';
