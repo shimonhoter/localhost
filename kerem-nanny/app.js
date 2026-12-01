@@ -608,6 +608,8 @@ function renderSettings() {
   $('#sSickPaid').checked = s.sickPaid !== false;
   $('#sParent1').value = s.allowedParents[0] || '';
   $('#sParent2').value = s.allowedParents[1] || '';
+  $('#sParent3').value = s.allowedParents[2] || '';
+  $('#sParent4').value = s.allowedParents[3] || '';
   $('#sNannyEmail').value = s.allowedNanny || '';
 }
 
@@ -645,7 +647,7 @@ function readSettingsForm() {
     allowedNanny: state.settings.allowedNanny,
   };
   if (store.kind === 'firebase') {
-    const parents = [$('#sParent1').value, $('#sParent2').value].map(lc).filter(Boolean);
+    const parents = [...new Set([1, 2, 3, 4].map((i) => lc($(`#sParent${i}`).value)).filter(Boolean))];
     const nanny = lc($('#sNannyEmail').value);
     const emailRe = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     if ([...parents, nanny].filter(Boolean).some((e) => !emailRe.test(e))) return { error: 'כתובת אימייל לא תקינה' };
